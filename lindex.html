@@ -261,7 +261,7 @@ const nativeLetterInput=$('nativeLetterInput');
 function focusNativeLetterInput(){if(!started||finished||!selected)return;positionNativeLetterInput();if(document.activeElement===nativeLetterInput)nativeLetterInput.blur();try{nativeLetterInput.focus({preventScroll:true})}catch(e){nativeLetterInput.focus()}}
 let entryImages={},entries=[],cells={},placements=[],selected=null,direction='across',activeWordIdx=null,numbers={},checked=false,started=false,finished=false,timerId=null,secondsLeft=600,limitMinutes=10;
 // Ҳарфҳо, рақамҳо ва аломатҳои махсус нигоҳ дошта мешаванд; танҳо фосилаҳо хориҷ мешаванд.
-const clean=s=>String(s??'').toLocaleUpperCase('tg').replace(/\s+/gu,'');
+const clean=s=>String(s??'').normalize('NFC').toLocaleUpperCase('tg').normalize('NFC').replace(/\s+/gu,'');
 const normalizeQuestionText=s=>String(s||'').replace(/\\r?\\n/g,'\n').replace(/\r\n?/g,'\n');
 const key=(r,c)=>r+','+c, get=(r,c)=>cells[key(r,c)];
 let studentLetterNodes={};
@@ -434,7 +434,7 @@ function renderAnswerKey(){$('answerKey').innerHTML=entries.map((e,i)=>`<div><b>
 function placementContains(p,r,c){const len=entries[p.idx].word.length,dr=p.dir==='down'?1:0,dc=p.dir==='across'?1:0;return r>=p.r&&c>=p.c&&r<p.r+dr*len+(dr?0:1)&&c<p.c+dc*len+(dc?0:1)}
 function selectCell(r,c){const d=get(r,c);if(!d)return;const candidates=placements.filter(p=>d.words.includes(p.idx)&&placementContains(p,r,c));if(!candidates.length)return;let chosen=null;if(selected&&selected.r===r&&selected.c===c){const other=direction==='across'?'down':'across';chosen=candidates.find(p=>p.dir===other)||candidates.find(p=>p.idx!==activeWordIdx)||candidates[0]}else{chosen=candidates.find(p=>p.idx===activeWordIdx)||candidates.find(p=>p.dir===direction)||candidates[0]}selected={r,c};direction=chosen.dir;activeWordIdx=chosen.idx;renderStudent()}
 function activePlacement(){if(!selected)return null;return placements.find(p=>p.idx===activeWordIdx&&placementContains(p,selected.r,selected.c))||placements.find(p=>p.dir===direction&&placementContains(p,selected.r,selected.c))||null}
-function typeLetter(ch){if(!started||finished||!selected||!get(selected.r,selected.c))return;const p=activePlacement();if(!p)return;const writtenKey=key(selected.r,selected.c);get(selected.r,selected.c).value=ch;if(studentLetterNodes[writtenKey])studentLetterNodes[writtenKey].textContent=ch;const len=entries[p.idx].word.length,dr=p.dir==='down'?1:0,dc=p.dir==='across'?1:0,i=(selected.r-p.r)*dr+(selected.c-p.c)*dc;for(let j=i+1;j<len;j++){const r=p.r+dr*j,c=p.c+dc*j;if(get(r,c)){selected={r,c};break}}direction=p.dir;activeWordIdx=p.idx;updateStudentActiveCell();updateProgress()}
+function typeLetter(ch){ch=Array.from(String(ch??'').normalize('NFC').toLocaleUpperCase('tg').normalize('NFC')).find(x=>!/^\s+$/u.test(x));if(!ch||!started||finished||!selected||!get(selected.r,selected.c))return;const p=activePlacement();if(!p)return;const writtenKey=key(selected.r,selected.c);get(selected.r,selected.c).value=ch;if(studentLetterNodes[writtenKey])studentLetterNodes[writtenKey].textContent=ch;const len=entries[p.idx].word.length,dr=p.dir==='down'?1:0,dc=p.dir==='across'?1:0,i=(selected.r-p.r)*dr+(selected.c-p.c)*dc;for(let j=i+1;j<len;j++){const r=p.r+dr*j,c=p.c+dc*j;if(get(r,c)){selected={r,c};break}}direction=p.dir;activeWordIdx=p.idx;updateStudentActiveCell();updateProgress()}
 function erase(){if(!started||finished||!selected)return;const erasedKey=key(selected.r,selected.c);get(selected.r,selected.c).value='';if(studentLetterNodes[erasedKey])studentLetterNodes[erasedKey].textContent='';updateStudentActiveCell();updateProgress()}
 function makeKeyboard(){let k=$('keyboard');k.innerHTML='';alphabet.forEach(ch=>{let b=document.createElement('button');b.textContent=ch;b.onclick=()=>typeLetter(ch);k.append(b)});let d=document.createElement('button');d.textContent='⌫';d.className='erase';d.onclick=erase;k.append(d)}
 function updateProgress(){let a=Object.values(cells),filled=a.filter(x=>x.value).length;$('filled').textContent=filled;$('total').textContent=a.length;$('progress').textContent=(a.length?Math.round(filled/a.length*100):0)+'%'}
@@ -743,12 +743,17 @@ function showTeacher(){
 $('teacherTab').onclick=showTeacher;
 $('studentTab').onclick=()=>{$('designScreen').classList.add('hidden');$('designTab').classList.remove('active');$('studentScreen').classList.remove('hidden');$('teacherScreen').classList.add('hidden');$('studentTab').classList.add('active');$('teacherTab').classList.remove('active')};
 
-nativeLetterInput.addEventListener('input',()=>{
- const raw=nativeLetterInput.value.toLocaleUpperCase('tg');
- const ch=Array.from(raw).find(x=>!/^\s+$/u.test(x));
+function consumeNativeLetterInput(){
+ const raw=nativeLetterInput.value.normalize('NFC').toLocaleUpperCase('tg').normalize('NFC');
  nativeLetterInput.value='';
+ const ch=Array.from(raw).find(x=>!/^\s+$/u.test(x));
  if(ch)typeLetter(ch);
+}
+nativeLetterInput.addEventListener('input',e=>{
+ if(e.isComposing||nativeLetterInput.isComposing)return;
+ consumeNativeLetterInput();
 });
+nativeLetterInput.addEventListener('compositionend',consumeNativeLetterInput);
 nativeLetterInput.addEventListener('keydown',e=>{
  if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();erase();return;}
  if(e.key==='Enter'){e.preventDefault();focusNativeLetterInput();}
