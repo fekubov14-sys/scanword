@@ -258,7 +258,7 @@ textarea:focus,input:focus,select:focus{outline:2px solid rgba(49,95,232,.18);bo
 <script>
 const $=id=>document.getElementById(id), alphabet=[...'АБВГҒДЕЁЖЗӢИЙКҚЛМНОПРСТУӮФХҲЧҶШЪЭЮЯ'];
 const nativeLetterInput=$('nativeLetterInput');
-function focusNativeLetterInput(){if(!started||finished||!selected)return;positionNativeLetterInput();if(document.activeElement===nativeLetterInput)nativeLetterInput.blur();try{nativeLetterInput.focus({preventScroll:true})}catch(e){nativeLetterInput.focus()}}
+function focusNativeLetterInput(){if(!started||finished||!selected)return;positionNativeLetterInput();if(document.activeElement===nativeLetterInput)return;try{nativeLetterInput.focus({preventScroll:true})}catch(e){nativeLetterInput.focus()}}
 let entryImages={},entries=[],cells={},placements=[],selected=null,direction='across',activeWordIdx=null,numbers={},checked=false,started=false,finished=false,timerId=null,secondsLeft=600,limitMinutes=10;
 // Ҳарфҳо, рақамҳо ва аломатҳои махсус нигоҳ дошта мешаванд; танҳо фосилаҳо хориҷ мешаванд.
 const clean=s=>String(s??'').normalize('NFC').toLocaleUpperCase('tg').normalize('NFC').replace(/\s+/gu,'');
@@ -764,7 +764,6 @@ nativeLetterInput.addEventListener('input',e=>{
  if(e.isComposing||nativeLetterInput.isComposing)return;
  consumeNativeLetterInput();
 });
-nativeLetterInput.addEventListener('compositionend',consumeNativeLetterInput);
 nativeLetterInput.addEventListener('keydown',e=>{
  if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();erase();return;}
  if(e.key==='Enter'){e.preventDefault();focusNativeLetterInput();}
