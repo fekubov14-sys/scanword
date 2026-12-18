@@ -679,7 +679,7 @@ let studentQrScanner=null;
   try{
    // Агар омӯзгор файли супориши JSON-ро интихоб кунад, онро мустақим мекушоем.
    // Ин имкон медиҳад, ки интихоби нодурусти бахши QR низ ба хатогии decode нарасонад.
-   const isTaskJson = /\\.json$/i.test(file.name) || file.type === 'application/json';
+   const isTaskJson = /\.json$/i.test(file.name) || file.type === 'application/json';
    if(isTaskJson){
     const taskData=JSON.parse(await file.text());
     if(!taskData || taskData.format!=='skanvord-student-v1')throw Error('Ин файли JSON супориши сканворд нест ё вайрон шудааст.');
