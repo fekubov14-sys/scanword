@@ -193,7 +193,7 @@ textarea:focus,input:focus,select:focus{outline:2px solid rgba(49,95,232,.18);bo
 <h2>Панели донишҷӯ</h2>
 <label class="hint" for="studentName">Ному насаб</label><input id="studentName" placeholder="Масалан: Аҳмадов Али">
 <div class="actions"><button class="secondary" id="openStudentFile">Кушодани супориш</button><input id="studentFileInput" type="file" accept=".json,application/json" hidden></div>
- <div class="actions"><button type="button" id="scanStudentQr">📷 Скан бо камера</button><button type="button" class="secondary" id="readQrImage">QR аз расм / файл</button><input id="qrImageInput" type="file" accept="image/*" hidden><button type="button" class="secondary" id="stopStudentQr" hidden>Бастани камера</button></div>
+ <div class="actions"><button type="button" id="scanStudentQr">📷 Скан бо камера</button><button type="button" class="secondary" id="readQrImage">QR аз расм / файл</button><input id="qrImageInput" type="file" accept="image/*,.json,application/json" hidden><button type="button" class="secondary" id="stopStudentQr" hidden>Бастани камера</button></div>
  <div id="studentQrReader" class="status" style="display:none;text-align:center"><div id="qrReader" style="width:100%;max-width:420px;margin:auto"></div><p class="hint">Камераро ба QR-коди омӯзгор равона кунед. Дар iPhone Safari ва дигар браузерҳои муосир низ аз камера истифода бурдан мумкин аст, агар саҳифа бо HTTPS кушода шавад.</p></div>
  <p class="hint">Агар QR-код дар худи телефон ё компютер ҳамчун расм нигоҳ дошта шуда бошад, «QR аз расм / файл»-ро пахш карда, ҳамон расмро интихоб кунед.</p>
 <div class="status" id="studentStatus">Муаллим бояд файли супоришро диҳад. Дар ин панел ҷавобҳои дуруст нишон дода намешаванд.</div>
@@ -677,7 +677,18 @@ let studentQrScanner=null;
   const file=e.target.files&&e.target.files[0];if(!file)return;
   const box=$('studentQrReader');box.style.display='block';
   try{
-   if(!file.type.startsWith('image/'))throw Error('Файли интихобшуда расм нест.');
+   // Агар омӯзгор файли супориши JSON-ро интихоб кунад, онро мустақим мекушоем.
+   // Ин имкон медиҳад, ки интихоби нодурусти бахши QR низ ба хатогии decode нарасонад.
+   const isTaskJson = /\\.json$/i.test(file.name) || file.type === 'application/json';
+   if(isTaskJson){
+    const taskData=JSON.parse(await file.text());
+    if(!taskData || taskData.format!=='skanvord-student-v1')throw Error('Ин файли JSON супориши сканворд нест ё вайрон шудааст.');
+    loadStudentPuzzle(taskData);
+    box.style.display='none';
+    $('studentStatus').textContent='Файли супориш кушода шуд.';
+    return;
+   }
+   if(!file.type.startsWith('image/'))throw Error('Лутфан расми QR-код ё файли супориши .json интихоб кунед.');
    let decoded='';
    // Аввал хонандаи дохилии браузер.
    if('BarcodeDetector' in window){
