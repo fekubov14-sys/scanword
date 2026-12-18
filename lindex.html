@@ -764,6 +764,10 @@ nativeLetterInput.addEventListener('input',e=>{
  if(e.isComposing||nativeLetterInput.isComposing)return;
  consumeNativeLetterInput();
 });
+nativeLetterInput.addEventListener('compositionend',()=>{
+ // Android keyboards often deliver the final Tajik/Cyrillic character only at compositionend.
+ consumeNativeLetterInput();
+});
 nativeLetterInput.addEventListener('keydown',e=>{
  if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();erase();return;}
  if(e.key==='Enter'){e.preventDefault();focusNativeLetterInput();}
